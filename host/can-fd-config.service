@@ -1,0 +1,16 @@
+[Unit]
+Description=Restricted SocketCAN configuration service for CAN FD Workstation
+After=network.target
+
+[Service]
+Type=simple
+RuntimeDirectory=can-fd-workstation
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/python3 /usr/local/libexec/can-fd-workstation/can-configd.py
+Restart=on-failure
+NoNewPrivileges=true
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+
+[Install]
+WantedBy=multi-user.target

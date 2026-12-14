@@ -63,7 +63,7 @@ const Index = () => {
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
-      <StatusBar status={engine.connectionStatus} />
+      <StatusBar status={engine.connectionStatus} socketRef={engine.socketRef} />
 
       <LiveValues rules={engine.parserRules} parsedValues={engine.parsedValues} />
 

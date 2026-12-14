@@ -1,12 +1,16 @@
 import { ConnectionStatus as CS } from '@/types/can';
 import { Radio, Sun, Moon } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
+import { CanSettings } from '@/components/CanSettings';
+import type { RefObject } from 'react';
+import type { Socket } from 'socket.io-client';
 
 interface Props {
   status: CS;
+  socketRef: RefObject<Socket | null>;
 }
 
-export function StatusBar({ status }: Props) {
+export function StatusBar({ status, socketRef }: Props) {
   const { dark, toggle } = useTheme();
   const formatTime = (ts: number | null) => {
     if (!ts) return 'Never';
@@ -29,6 +33,8 @@ export function StatusBar({ status }: Props) {
             <><span className="can-status-dot error" /><span>Backend offline</span></>
           )}
         </div>
+
+        <CanSettings socketRef={socketRef} />
 
         <div className="flex items-center gap-1">
           {status.can0 ? (
