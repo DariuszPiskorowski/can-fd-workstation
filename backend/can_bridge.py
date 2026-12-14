@@ -16,11 +16,13 @@ import signal
 import sys
 import time
 import threading
+from functools import wraps
 import can
 from flask import Flask
 from flask_socketio import SocketIO
 from typing import Optional
 from gpio_manager import init_gpio, cleanup_gpio, list_targets, get_state, set_state
+from can_config_client import request as can_config_request
 
 app = Flask(__name__)
 # async_mode='threading' is required because SocketCAN uses native kernel sockets
@@ -34,6 +36,8 @@ buses: dict[str, Optional[object]] = {"can0": None, "can1": None}
 cyclic_tasks: dict[str, dict] = {}
 
 shutdown_event = threading.Event()
+# Serialize CAN writes and configuration; a live controller is briefly brought down.
+can_control_lock = threading.RLock()
 
 # --- Echo detection -------------------------------------------------------
 # When we transmit a frame, we record its fingerprint for a short window so
@@ -217,14 +221,24 @@ def handle_send(data):
             bitrate_switch=bitrate_switch,
         )
 
-        bus.send(msg)
-        _record_sent(iface, can_id, raw_data)
+        with can_control_lock:
+            bus.send(msg)
+            _record_sent(iface, can_id, raw_data)
 
     except Exception as e:
         emit_error(f"TX failed: {e}")
 
 
+def synchronized_can(fn):
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        with can_control_lock:
+            return fn(*args, **kwargs)
+    return wrapped
+
+
 @socketio.on("start_cyclic")
+@synchronized_can
 def handle_start_cyclic(data):
     """
     Start cyclic sending.
@@ -270,8 +284,9 @@ def handle_start_cyclic(data):
 
             while not stop_event.is_set() and not shutdown_event.is_set():
                 try:
-                    bus.send(msg)
-                    _record_sent(iface, can_id, bytes(raw_data))
+                    with can_control_lock:
+                        bus.send(msg)
+                        _record_sent(iface, can_id, bytes(raw_data))
                 except Exception as e:
                     print(f"[ERR] Cyclic TX {msg_id}: {e}")
                     emit_error(f"Cyclic TX failed for {msg_id}: {e}")
@@ -308,6 +323,36 @@ def handle_stop_cyclic(data):
         task["event"].set()
     else:
         print(f"[CYCLIC] No active task for {msg_id}")
+
+
+@socketio.on("can_config_status")
+def handle_can_config_status():
+    return can_config_request({"action": "status"})
+
+
+@socketio.on("can_config_apply")
+def handle_can_config_apply(data):
+    if not isinstance(data, dict):
+        return {"ok": False, "error": "Invalid request"}
+    mode, bitrate, dbitrate = data.get("mode"), data.get("bitrate"), data.get("dbitrate")
+    if mode not in ("can", "fd") or type(bitrate) is not int or bitrate not in (125000, 250000, 500000):
+        return {"ok": False, "error": "Invalid CAN mode or nominal bitrate"}
+    if mode == "fd" and (type(dbitrate) is not int or dbitrate not in (500000, 2000000)):
+        return {"ok": False, "error": "Invalid CAN FD data bitrate"}
+    with can_control_lock:
+        if cyclic_tasks:
+            return {"ok": False, "error": "Stop all cyclic transmissions before applying CAN settings"}
+        result = can_config_request({"action": "apply", "mode": mode, "bitrate": bitrate, "dbitrate": dbitrate})
+        if result.get("ok"):
+            # A channel unavailable at startup must also acquire a listener.
+            for iface in ("can0", "can1"):
+                if buses[iface] is None:
+                    buses[iface] = init_bus(iface)
+                    if buses[iface] is not None:
+                        threading.Thread(target=rx_listener, args=(iface,), daemon=True).start()
+            socketio.emit("status", get_status())
+        socketio.emit("can_config_changed", result)
+        return result
 
 
 # ---- GPIO Socket Events ----
