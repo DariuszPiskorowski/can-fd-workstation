@@ -147,3 +147,37 @@ Device-specific command payloads, decoding rules and GPIO mappings are configure
 **Backend and hardware:** Python, Flask, Flask-SocketIO, python-can, Linux SocketCAN and libgpiod.
 
 **Packaging and delivery:** Docker multi-stage build, Nginx, GitHub Actions, Docker Buildx, QEMU and Docker Hub.
+
+## AI workstation test images
+
+The existing manually dispatched **Build and Push can-fd-workstation** workflow
+also supports the `feature/ai-test-workstation` branch. In Actions, select that
+branch under **Run workflow**. The workflow builds a Linux ARM64 image and pushes
+it directly to GitHub Container Registry with two tags:
+
+- `ghcr.io/dariuszpiskorowski/can-fd-ai-workstation:ai-workstation` — the most
+  recently published AI test image.
+- `ghcr.io/dariuszpiskorowski/can-fd-ai-workstation:ai-workstation-<commit-sha>`
+  — identifies the source commit. For an exact immutable image, use the digest
+  reported by the successful build, since a tag can be moved by a later rebuild.
+
+This test job does not push to Docker Hub or modify
+`sonixh/can-fd-workstation:latest`. The existing `main` job continues to publish
+the regular image to Docker Hub.
+
+GitHub creates a newly published container package as private by default. Pulling
+it on the Raspberry Pi requires `sudo docker login ghcr.io -u DariuszPiskorowski`
+using a GitHub **personal access token (classic)** with `read:packages` access to
+the package. Enter the token at the password prompt, not in a shell command or a
+chat. Use the same Docker user context for login and pull. After login, use:
+
+```bash
+sudo docker pull ghcr.io/dariuszpiskorowski/can-fd-ai-workstation:ai-workstation
+```
+
+Keep the current production container and image for rollback before switching.
+Both variants use host networking and the same CAN hardware, so run one container
+at a time. Preserve the existing CAN, GPIO, restart and Unix-socket mount settings
+when creating the test container. Verify the source revision and image digest
+before switching. The AI channel is experimental and can initially be identical
+to the standard application; it does not by itself add AI features.
