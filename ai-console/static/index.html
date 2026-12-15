@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CAN AI Console</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside id="left">
+    <header><b>Pliki</b>
+      <span><button id="newFolder">+ Folder</button><button data-new="">+ Plik</button><button data-upload="">Wgraj</button></span>
+    </header>
+    <div id="tree" class="scroll"></div>
+    <input id="picker" type="file" multiple hidden>
+  </aside>
+
+  <main>
+    <section id="terminal">
+      <header><b>Terminal CAN</b><span id="status"></span>
+        <span><input id="filter" placeholder="filtr ID" size="8"><button id="pause">Pauza</button><button id="reset" title="Czyści terminal i wyniki">Reset</button></span>
+      </header>
+      <div class="module">
+        <label>Magistrala <select id="modBus"><option>can0</option><option>can1</option></select></label>
+        <label>ID wysyłane do modułu <input id="modTx" size="10"></label>
+        <label>ID odbierane z modułu <input id="modRx" size="10"></label>
+        <label><input id="modAuto" type="checkbox"> AI wysyła samo</label>
+      </div>
+      <div id="log" class="scroll">
+        <table><thead><tr><th>Kier.</th><th>Bus</th><th>ID</th><th>Len</th><th>Dane</th><th>Ile</th><th>ms</th><th>Czas</th></tr></thead>
+          <tbody id="rows"></tbody></table>
+        <div id="errors"></div>
+      </div>
+      <form id="send">
+        <select name="interface"><option>can0</option><option selected>can1</option></select>
+        <input name="canId" placeholder="ID (hex)" size="9" required>
+        <input name="data" placeholder="dane hex" class="grow" value="02 AA 00 00 00 00 00 00">
+        <label><input type="checkbox" name="isExtendedId" checked>EXT</label>
+        <label><input type="checkbox" name="isFd" checked>FD</label>
+        <label><input type="checkbox" name="bitrateSwitch">BRS</label>
+        <button>Wyślij</button>
+      </form>
+    </section>
+    <section id="chat">
+      <div id="messages" class="scroll"></div>
+      <div id="chips"></div>
+      <form id="ask">
+        <textarea name="message" rows="2" placeholder="Napisz polecenie… (Enter wysyła)"></textarea>
+        <button>➤</button>
+        <button type="button" id="clearChat" title="Wyczyść rozmowę">Wyczyść</button>
+      </form>
+    </section>
+  </main>
+
+  <aside id="right">
+    <header><b>Wyniki</b><span><button id="addRule">+ Przeliczenie</button></span></header>
+    <div id="verdict"></div>
+    <div id="results" class="scroll"></div>
+  </aside>
+
+  <dialog id="editor">
+    <form method="dialog">
+      <b id="editorTitle"></b>
+      <textarea id="editorText" spellcheck="false"></textarea>
+      <menu><button value="cancel">Zamknij</button><button id="editorSave" value="save">Zapisz</button></menu>
+    </form>
+  </dialog>
+
+  <dialog id="ruleDialog">
+    <form id="ruleForm">
+      <b>Przeliczenie (bajty liczone od 0)</b>
+      <div class="grid">
+        <label>Nazwa<input name="name" required></label>
+        <label>CAN ID (hex)<input name="canId" required></label>
+        <label>Interfejs<select name="interface"><option value="">dowolny</option><option>can0</option><option>can1</option></select></label>
+        <label>Początek danych (hex)<input name="match" placeholder="62 F1 90"></label>
+        <label>Pierwszy bajt<input name="startByte" type="number" min="0" max="63" value="0"></label>
+        <label>Liczba bajtów<input name="length" type="number" min="1" max="8" value="2"></label>
+        <label>Kolejność<select name="endian"><option value="little">little endian (Intel)</option><option value="big">big endian (Motorola)</option></select></label>
+        <label class="check"><input name="signed" type="checkbox">ze znakiem</label>
+        <label>Pierwszy bit<input name="bitStart" type="number" min="0"></label>
+        <label>Liczba bitów<input name="bitLength" type="number" min="1"></label>
+        <label>Mnożnik<input name="scale" value="1"></label>
+        <label>Offset<input name="offset" value="0"></label>
+        <label>Jednostka<input name="unit"></label>
+        <label>Limit dolny<input name="lower"></label>
+        <label>Limit górny<input name="upper"></label>
+        <label>Źródło<input name="source"></label>
+      </div>
+      <menu><button type="button" id="ruleCancel">Anuluj</button><button>Zapisz</button></menu>
+    </form>
+  </dialog>
+  <script src="/static/app.js"></script>
+</body>
+</html>
