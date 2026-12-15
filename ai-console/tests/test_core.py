@@ -1,10 +1,13 @@
 import io
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+os.environ.setdefault("CAN_AI_DATA", tempfile.mkdtemp())
+os.environ.setdefault("CAN_AI_WORKSPACE", tempfile.mkdtemp())
 from decode import clean_rule, decode, matches  # noqa: E402
 from store import Store  # noqa: E402
 
@@ -42,7 +45,7 @@ class DecodeTest(unittest.TestCase):
 
 class TrackTest(unittest.TestCase):
     def test_one_row_per_id_with_changed_bytes(self):
-        from app import track
+        from core import track
         table = {}
         for t, data in ((1000, ["02", "00"]), (1100, ["02", "01"]), (1200, ["02", "01"])):
             track(table, {"dir": "RX", "interface": "can1", "canId": "1BFE5201", "data": data, "time": t})
@@ -52,7 +55,7 @@ class TrackTest(unittest.TestCase):
 
 class AutoSendTest(unittest.TestCase):
     def test_ai_sends_by_itself_only_to_the_module(self):
-        import app
+        import core as app
         good = {"interface": "can1", "canId": "1bfe5200"}
         self.assertTrue(app.may_auto_send(good))
         for other in ({"canId": "7E0"}, {"interface": "can0"}, {"canId": "zz"}):

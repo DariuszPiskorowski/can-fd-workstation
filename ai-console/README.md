@@ -1,6 +1,12 @@
 # CAN AI Console
 
-`./run.sh` -> http://localhost:8080 (tylko z tego komputera). Wymaga działającego kontenera `can-fd-workstation`
+**Okno natywne (Qt, bez przeglądarki):** `./run-native.sh` albo skrót „CAN AI Console” z menu/pulpitu
+(`./install-desktop.sh` go dodaje). Zamknięcie okna nie zatrzymuje kontenera ani magistrali CAN.
+Wymaga systemowego PyQt5 (`sudo apt install python3-pyqt5`) i venv z dostępem do pakietów systemowych:
+`python3 -m venv --system-site-packages .venv && .venv/bin/pip install flask 'python-socketio[client]' openpyxl simple-websocket`.
+Logika (`core.py`) jest wspólna z opcjonalną wersją webową.
+
+**Wersja webowa:** `./run.sh` -> http://localhost:8080 (tylko z tego komputera). Wymaga działającego kontenera `can-fd-workstation`
 i zalogowanego Claude Code. Dane CAN idą wyłącznie przez Socket.IO kontenera (port 5000), bez SocketCAN.
 
 - `workspace/*` - pliki zawsze czytane przez AI; `workspace/<folder>/*` - tylko dla wskazanego projektu.
